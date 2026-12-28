@@ -1,0 +1,54 @@
+name: Build 0.H with blood analysis values
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 360
+
+    steps:
+      - name: Check out Cataclysm-DDA 0.H source
+        uses: actions/checkout@v4
+        with:
+          repository: CleverRaven/Cataclysm-DDA
+          ref: 78fd6e3af9fd75b2e6f0b1c603ce34c7ab222610
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Apply blood analysis patch
+        shell: pwsh
+        run: |
+          $patchUrl = 'https://raw.githubusercontent.com/zkwbabylov/Cataclysm-DDA/master/cdda-0h-blood-analysis.patch'
+          curl.exe -fsSL $patchUrl -o "$env:GITHUB_WORKSPACE\blood-analysis.patch"
+          git apply --check "$env:GITHUB_WORKSPACE\blood-analysis.patch"
+          git apply "$env:GITHUB_WORKSPACE\blood-analysis.patch"
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Install vcpkg
+        uses: lukka/run-vcpkg@v11
+        with:
+          vcpkgDirectory: '${{ runner.workspace }}/b/vcpkg'
+          vcpkgGitCommitId: '66444e13a86da7087ee24c342f91801cc6eb9877'
+
+      - name: Integrate vcpkg
+        shell: pwsh
+        run: vcpkg integrate install --vcpkg-root '${{ runner.workspace }}\b\vcpkg'
+
+      - name: Build cataclysm-tiles Release x64
+        shell: pwsh
+        run: msbuild -m -p:Configuration=Release -p:Platform=x64 -target:Cataclysm-vcpkg-static msvc-full-features\Cataclysm-vcpkg-static.sln
+
+      - name: Locate build output
+        shell: pwsh
+        run: Get-ChildItem -Path . -Filter cataclysm-tiles.exe -Recurse | Select-Object FullName,Length,LastWriteTime
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: cataclysm-tiles-0H-blood
+          path: cataclysm-tiles.exe
+          if-no-files-found: error
