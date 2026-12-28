@@ -40,6 +40,8 @@ jobs:
 
       - name: Build cataclysm-tiles Release x64
         shell: pwsh
+        env:
+          VCPKG_BINARY_SOURCES: clear
         run: msbuild -m -p:Configuration=Release -p:Platform=x64 -target:Cataclysm-vcpkg-static msvc-full-features\Cataclysm-vcpkg-static.sln
 
       - name: Locate build output
