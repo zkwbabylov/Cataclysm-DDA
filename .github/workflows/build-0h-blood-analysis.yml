@@ -32,7 +32,7 @@ jobs:
         uses: lukka/run-vcpkg@v11
         with:
           vcpkgDirectory: '${{ runner.workspace }}/b/vcpkg'
-          vcpkgGitCommitId: '66444e13a86da7087ee24c342f91801cc6eb9877'
+          vcpkgGitCommitId: 'f6672d8e480ccdecddfad3fd1b838ba369ffe6cd'
 
       - name: Integrate vcpkg
         shell: pwsh
