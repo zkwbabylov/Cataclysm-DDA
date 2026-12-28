@@ -1,0 +1,36 @@
+diff --git a/src/character.cpp b/src/character.cpp
+--- a/src/character.cpp
++++ b/src/character.cpp
+@@ -2936,11 +2936,30 @@
+     std::vector<nc_color> colors;
+ 
+     for( auto &elem : *effects ) {
+-        if( elem.first->get_blood_analysis_description().empty() ) {
++        std::string description = elem.first->get_blood_analysis_description();
++        if( description.empty() ) {
+             continue;
+         }
+-        effect_descriptions.emplace_back( elem.first->get_blood_analysis_description() );
++        const std::string &effect_id = elem.first.str();
++        const bool is_mutagen = effect_id == "mutagen";
++        const bool is_primer = effect_id.compare( 0, 8, "mutagen_" ) == 0 &&
++                               effect_id != "mutagen_chelator";
++        if( is_mutagen || is_primer ) {
++            const vitamin_id vit( effect_id );
++            const int dose = vit.is_valid() ? vitamin_get( vit ) : 0;
++            if( dose <= 0 ) {
++                continue;
++            }
++            description += string_format( "：%dU", dose );
++        }
++        effect_descriptions.emplace_back( description );
+         colors.emplace_back( elem.first->get_rating() == m_good ? c_green : c_red );
++    }
++
++    const int instability = vitamin_get( vitamin_id( "instability" ) );
++    if( instability > 0 ) {
++        effect_descriptions.emplace_back( string_format( _( "Genetic Instability: %d" ), instability ) );
++        colors.emplace_back( c_red );
+     }
+ 
+     const int win_w = 46;
